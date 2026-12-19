@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co http://127.0.0.1:* http://localhost:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Nora</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { --bg:#090b10; --panel:rgba(22,25,34,.78); --solid:#141720; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+          --text:#eef0f6; --muted:#8a90a2; --faint:#5b6172; --violet:#8b7bff; --cyan:#22d3ee; --amber:#f5a524; --rose:#f43f5e; --green:#34d399;
+          font-family: "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { background: radial-gradient(600px 400px at 10% -10%, rgba(139,123,255,.18), transparent 60%),
+                     radial-gradient(500px 400px at 110% 100%, rgba(34,211,238,.10), transparent 60%), var(--bg);
+         font-size: 15px; line-height: 1.45; overscroll-behavior: none; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  #app { height: 100vh; height: 100dvh; }
+  .tab { overflow-y: auto; min-height: 0; }
+  .screen { min-height: 100%; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 16px 0; }
+  header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e4dfff, var(--violet) 50%, var(--cyan));
+         box-shadow: 0 0 18px rgba(139,123,255,.6); flex: none; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  .spacer { flex: 1; }
+  .icon-btn { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; width: 38px; height: 38px; font-size: 16px; cursor: pointer; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; backdrop-filter: blur(16px); }
+  .field { width: 100%; background: rgba(255,255,255,.05); border: 1px solid var(--line2); border-radius: 14px; padding: 13px 14px; outline: none; }
+  .field:focus { border-color: rgba(139,123,255,.8); background: rgba(139,123,255,.08); }
+  .btn { border: 0; border-radius: 14px; padding: 13px 18px; font-weight: 650; cursor: pointer; color: #fff;
+         background: linear-gradient(135deg, var(--violet), #6d5dfc); box-shadow: 0 8px 22px -10px rgba(139,123,255,.9); }
+  .btn.ghost { background: rgba(255,255,255,.07); box-shadow: none; color: var(--text); }
+  .btn.ok { background: linear-gradient(135deg, #22c55e, #16a34a); }
+  .btn.no { background: rgba(244,63,94,.16); color: #fecdd3; box-shadow: none; border: 1px solid rgba(244,63,94,.35); }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+
+  /* sign in */
+  .signin { margin: auto 0; padding: 26px 20px; display: grid; gap: 14px; text-align: center; }
+  .signin .orb { margin: 0 auto 6px; }
+  .signin h2 { margin: 0; font-size: 24px; }
+  .err { color: #fda4af; font-size: 14px; min-height: 20px; }
+
+  /* status */
+  .status { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+  .orb { width: 54px; height: 54px; border-radius: 50%; flex: none; position: relative;
+         background: radial-gradient(circle at 34% 28%, #f2efff 0%, #b2a8ff 22%, var(--violet) 48%, #4c3fd1 75%, #1b1745 100%);
+         box-shadow: 0 0 30px rgba(139,123,255,.5); }
+  .orb.big { width: 92px; height: 92px; }
+  .orb.listening { animation: breathe 3s ease-in-out infinite; }
+  .orb.thinking { background: conic-gradient(var(--violet), var(--cyan), #f0abfc, var(--violet)); animation: spin 1.3s linear infinite; }
+  .orb.speaking { animation: talk .5s ease-in-out infinite alternate; }
+  .orb.asleep, .orb.offline { filter: grayscale(.9) brightness(.45); box-shadow: none; }
+  @keyframes breathe { 50% { transform: scale(1.06); } } @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes talk { to { transform: scale(1.08); } }
+  .status b { display: block; font-size: 17px; } .status span { color: var(--muted); font-size: 13px; }
+
+  /* chat */
+  main { flex: 1; overflow-y: auto; padding: 14px 0 12px; display: flex; flex-direction: column; gap: 10px; }
+  .bubble { max-width: 86%; padding: 11px 14px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; }
+  .bubble.fresh { animation: rise .25s ease-out; }
+  .me { align-self: flex-end; background: linear-gradient(135deg, rgba(139,123,255,.9), rgba(109,93,252,.9)); border-bottom-right-radius: 6px; }
+  .nora { align-self: flex-start; background: var(--solid); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .nora.bad { border-color: rgba(244,63,94,.4); color: #fecdd3; }
+  .meta { font-size: 11.5px; color: var(--faint); margin-top: 3px; }
+  .me .meta { color: rgba(255,255,255,.7); text-align: right; }
+  .working { align-self: flex-start; color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; padding: 2px 6px; }
+  .working i { width: 7px; height: 7px; border-radius: 50%; background: var(--violet); animation: blink 1s infinite; }
+  .working i:nth-child(2) { animation-delay: .15s; } .working i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 50% { opacity: .2; } } @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .ask { align-self: stretch; padding: 14px; border-radius: 18px; background: rgba(245,165,36,.09); border: 1px solid rgba(245,165,36,.35); display: grid; gap: 10px; }
+  .ask .q { font-weight: 600; }
+  .ask .row { display: flex; gap: 8px; } .ask .row > * { flex: 1; }
+  .link { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 12.5px; cursor: pointer; padding: 2px 0; }
+  .empty { margin: auto; text-align: center; color: var(--muted); padding: 20px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .chips button { flex: none; border: 1px solid var(--line2); background: rgba(255,255,255,.04); border-radius: 999px; padding: 8px 13px; font-size: 13.5px; cursor: pointer; }
+  .composer { display: flex; gap: 8px; padding-bottom: 10px; }
+  .composer .field { border-radius: 999px; padding: 12px 16px; }
+  .round { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; font-size: 19px; color: #fff;
+           background: linear-gradient(135deg, var(--violet), #6d5dfc); }
+  .round.mic { background: rgba(255,255,255,.08); border: 1px solid var(--line2); }
+  .round.mic.on { background: var(--rose); animation: breathe 1s infinite; }
+
+  /* lists */
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .item { display: flex; gap: 12px; padding: 13px 14px; align-items: flex-start; }
+  .check { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--line2); background: none; cursor: pointer; margin-top: 1px; }
+  .item.done .check { background: var(--green); border-color: var(--green); }
+  .item.done .t { text-decoration: line-through; color: var(--faint); }
+  .item .d { font-size: 12.5px; color: var(--muted); margin-top: 2px; } .item .d.late { color: var(--amber); }
+  .feed-ico { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.05); }
+  .feed-ico.alert { background: rgba(245,165,36,.16); } .feed-ico.reminder { background: rgba(139,123,255,.16); }
+  .add { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
+  .add input[type=datetime-local] { grid-column: 1 / -1; color-scheme: dark; }
+  h3 { margin: 6px 4px 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: rgba(9,11,16,.92);
+        backdrop-filter: blur(14px); padding: 6px 0 calc(env(safe-area-inset-bottom) + 6px); margin: 0 -16px; position: sticky; bottom: 0; }
+  nav button { background: none; border: 0; color: var(--muted); padding: 6px; display: grid; gap: 2px; justify-items: center; font-size: 12px; cursor: pointer; }
+  nav button span { font-size: 20px; } nav button.on { color: var(--text); }
+  nav .badge { background: var(--amber); color: #111; border-radius: 999px; font-size: 10.5px; padding: 0 6px; margin-left: 2px; font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: var(--solid);
+           border: 1px solid var(--line2); padding: 10px 16px; border-radius: 14px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="screen" id="setup" hidden>
+  <div class="card signin">
+    <div class="orb big"></div>
+    <h2>Almost there</h2>
+    <p class="muted">This copy of the Nora app isn't connected to a cloud project yet. On the laptop run<br><code>python -m nora --cloud-setup &lt;URL&gt; &lt;key&gt;</code><br>then publish the app again.</p>
+  </div>
+</div>
+
+<div class="screen" id="signin" hidden>
+  <div class="card signin">
+    <div class="orb big listening"></div>
+    <h2>Nora</h2>
+    <p class="muted" id="signinHint">Sign in with the same email you used on the laptop.</p>
+    <form id="emailForm" autocomplete="on">
+      <input class="field" id="email" type="email" inputmode="email" placeholder="you@example.com" aria-label="Email" required>
+      <button class="btn" style="width:100%;margin-top:10px">Email me a sign-in link</button>
+    </form>
+    <form id="codeForm" hidden>
+      <input class="field" id="code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" placeholder="Code (only if the email has one)" aria-label="Code from the email" autocomplete="one-time-code" required>
+      <button class="btn" style="width:100%;margin-top:10px">Sign in</button>
+      <button type="button" class="link" id="back">Use a different email</button>
+    </form>
+    <div class="err" id="signinErr" role="alert"></div>
+  </div>
+</div>
+
+<div class="screen" id="app" hidden>
+  <header>
+    <div class="dot"></div><h1>Nora</h1><div class="spacer"></div>
+    <button class="icon-btn" id="install" hidden title="Install app" aria-label="Install app">⬇️</button>
+    <button class="icon-btn" id="speak" title="Read replies aloud" aria-label="Read replies aloud">🔇</button>
+    <button class="icon-btn" id="menu" title="Sign out" aria-label="Sign out">⎋</button>
+  </header>
+  <section class="card status" aria-live="polite">
+    <div class="orb offline" id="orb"></div>
+    <div><b id="laptopState">Connecting…</b><span id="laptopName">Looking for your laptop</span></div>
+  </section>
+
+  <div id="tab-chat" class="tab" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <main id="thread"><div class="empty">Ask Nora anything. It runs on your laptop.<br><span class="small">“Open the budget”, “Brief me”, “Lock my computer”</span></div></main>
+    <div class="chips" id="chips"></div>
+    <form class="composer" id="composer" autocomplete="off">
+      <button type="button" class="round mic" id="mic" aria-label="Speak a command" hidden>🎙️</button>
+      <input class="field" id="say" placeholder="Tell Nora…" maxlength="500" aria-label="Command for Nora">
+      <button class="round" aria-label="Send">➤</button>
+    </form>
+  </div>
+
+  <div id="tab-tasks" class="tab" hidden style="flex:1;padding:14px 0">
+    <form class="add" id="taskForm" autocomplete="off">
+      <input class="field" id="taskTitle" placeholder="Add a task…" maxlength="200" aria-label="Task">
+      <button class="btn">Add</button>
+      <input class="field" id="taskDue" type="datetime-local" aria-label="Remind me at (optional)">
+    </form>
+    <ul class="list" id="tasks"></ul>
+  </div>
+
+  <div id="tab-feed" class="tab" hidden style="flex:1;padding:14px 0">
+    <ul class="list" id="feed"></ul>
+  </div>
+
+  <nav>
+    <button class="on" data-tab="chat"><span>💬</span>Nora</button>
+    <button data-tab="tasks"><span>✅</span>Tasks</button>
+    <button data-tab="feed"><span>🔔</span><div>Alerts<b class="badge" id="badge" hidden></b></div></button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
